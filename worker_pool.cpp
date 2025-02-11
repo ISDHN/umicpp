@@ -1,0 +1,45 @@
+#include "include/worker_pool.h"
+
+WorkerPool::WorkerPool(int n_threads) : n_working(0) {
+	queue = new moodycamel::ConcurrentQueue<work_item *>();
+	for (int i = 0; i < n_threads; i++) {
+		workers.push_back(new std::thread(&WorkerPool::work, this));
+	}
+}
+
+WorkerPool::~WorkerPool() {
+	running = false;
+	for (auto worker : workers) {
+		worker->join();
+		delete worker;
+	}
+	delete queue;
+}
+
+void WorkerPool::submit(work_func func, void *arg) {
+	work_item *item = new work_item{func, arg};
+	assert(~(uintptr_t)queue);
+	n_working++;
+	queue->enqueue(item);
+}
+
+void WorkerPool::work() {
+	work_item *item;
+	while (running) {
+		assert(~(uintptr_t)queue);
+		if (queue->try_dequeue(item)) {
+			item->func(item->arg);
+			delete item;
+			n_working--;
+		} else {
+			n_working--;
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		}
+	}
+}
+
+void WorkerPool::wait_until_done() {
+	while (n_working > 0) {
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+}

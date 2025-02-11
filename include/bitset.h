@@ -1,0 +1,37 @@
+#ifndef __BITSET_H__
+#define __BITSET_H__
+
+#include "common.h"
+#include <vector>
+
+class BitSet {
+  private:
+	std::vector<uint64_t> bits;
+	std::vector<uint64_t> n_bits;
+	bool recalc_hash;
+	uint64_t hash;
+
+  public:
+	BitSet(int length);
+	static BitSet *fromUMI(std::string umi);
+	BitSet(const BitSet &other);
+	bool get(int idx);
+	void set(int idx, bool bit);
+	void set_n_biit(int idx, bool bit);
+	int bit_count_xor(const BitSet &other);
+	bool operator==(const BitSet &other);
+	int compare(const BitSet &other);
+	int hash_code();
+	std::string to_string();
+};
+
+BitSet *char_set(BitSet *a, int idx, int b);
+BitSet *char_set_nbit(BitSet *a, int idx);
+
+struct hash_bitset {
+	size_t operator()(const BitSet *bs) const {
+		return ((BitSet *)bs)->hash_code();
+	}
+};
+
+#endif
