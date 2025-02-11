@@ -10,9 +10,9 @@
 
 auto options = "T:o:i:";
 
-using UmiMap = phmap::parallel_flat_hash_map<BitSet *, ReadFreq *, hash_bitset>;
+using UmiMap = phmap::parallel_flat_hash_map<BitSet *, ReadFreq *, hash_bitset, phmap::priv::hash_default_eq<BitSet *>, phmap::priv::Allocator<phmap::priv::Pair<const BitSet *, ReadFreq *>>, 5, std::shared_mutex>;
 
-using AlignMap = phmap::parallel_flat_hash_map<Alignment *, UmiMap *, hash_alignment>;
+using AlignMap = phmap::parallel_flat_hash_map<Alignment *, UmiMap *, hash_alignment, phmap::priv::hash_default_eq<Alignment *>, phmap::priv::Allocator<phmap::priv::Pair<const Alignment *, UmiMap *>>, 8, std::shared_mutex>;
 
 struct read_in_args {
 	AlignMap *align_map;
@@ -76,6 +76,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	AlignMap *align_map = new AlignMap(1 << 16);
 
 	int res = 0;
+	pool->set_limit(8);
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		bam1_t *record = bam_init1();
@@ -87,9 +88,22 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		std::cerr << "Error reading record" << std::endl;
 		assert(0);
 	}
+	bam_destroy1(plhd);
 
 	pool->wait_until_done();
-	std::cout << "read count" << align_map->size() << std::endl;
+	std::cout << "read count " << align_map->size() << std::endl;
+	align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
+		Alignment *alignment = entry.first;
+		UmiMap *umi_map = entry.second;
+		delete alignment;
+		umi_map->for_each_m([](std::pair<BitSet *, ReadFreq *> entry) {
+			BitSet *umi = entry.first;
+			ReadFreq *read_freq = entry.second;
+			delete umi;
+			delete read_freq;
+		});
+		delete umi_map;
+	});
 	delete align_map;
 	return 0;
 }

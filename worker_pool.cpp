@@ -3,7 +3,7 @@
 WorkerPool::WorkerPool(int n_threads) : n_working(0) {
 	queue = new moodycamel::ConcurrentQueue<work_item *>();
 	for (int i = 0; i < n_threads; i++) {
-		workers.push_back(new std::thread(&WorkerPool::work, this));
+		workers.push_back(new std::thread(&WorkerPool::work, this, i));
 	}
 }
 
@@ -23,9 +23,21 @@ void WorkerPool::submit(work_func func, void *arg) {
 	queue->enqueue(item);
 }
 
-void WorkerPool::work() {
+void WorkerPool::set_limit(int limit) {
+	if (n_working > 0) {
+		std::cerr << "Cannot set limit while workers are working" << std::endl;
+		return;
+	}
+	this->limit = limit;
+}
+
+void WorkerPool::work(int thread_id) {
 	work_item *item;
 	while (running) {
+		if (thread_id >= limit) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			continue;
+		}
 		assert(~(uintptr_t)queue);
 		if (queue->try_dequeue(item)) {
 			item->func(item->arg);
