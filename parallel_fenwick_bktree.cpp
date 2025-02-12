@@ -90,7 +90,6 @@ void ParallelFenwickBKTree::insert(BitSet *umi, int freq) {
 }
 
 ParallelFenwickBKTree::Node::~Node() {
-	delete umi;
 	if (c) {
 		for (Node *node : *c) {
 			if (node) {

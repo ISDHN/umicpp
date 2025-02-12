@@ -18,6 +18,7 @@ SAMRead::SAMRead(bam1_t *record) {
 }
 
 SAMRead::~SAMRead() {
+	bam_destroy1(record);
 }
 
 void SAMRead::set_default_umi_pattern(std::string sep) {

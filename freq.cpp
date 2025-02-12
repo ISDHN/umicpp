@@ -14,5 +14,6 @@ UmiFreq::UmiFreq(BitSet *umi, ReadFreq *read_freq) {
 }
 
 UmiFreq::~UmiFreq() {
+	delete umi;
 	delete read_freq;
 }

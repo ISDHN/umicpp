@@ -1,7 +1,7 @@
 #include "include/output.h"
 
 OutputWorker::OutputWorker(samFile *output_file, sam_hdr_t *header) : output_file(output_file), header(header) {
-	output_queue = new moodycamel::ConcurrentQueue<bam1_t *>();
+	output_queue = new moodycamel::ConcurrentQueue<SAMRead *>();
 	output_thread = new std::thread(&OutputWorker::output, this);
 	sam_hdr_write(output_file, header);
 }
@@ -17,23 +17,23 @@ void OutputWorker::close() {
 }
 
 void OutputWorker::output() {
-	bam1_t *record;
+	SAMRead *record;
 	while (running) {
 		if (output_queue->try_dequeue(record)) {
-			int res = sam_write1(output_file, header, record);
+			int res = sam_write1(output_file, header, record->to_sam_record());
 			assert(res >= 0);
-			bam_destroy1(record);
+			delete record;
 		} else {
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
 	}
 	while (output_queue->try_dequeue(record)) {
-		int res = sam_write1(output_file, header, record);
+		int res = sam_write1(output_file, header, record->to_sam_record());
 		assert(res >= 0);
-		bam_destroy1(record);
+		delete record;
 	}
 }
 
-void OutputWorker::submit(bam1_t *record) {
-	output_queue->enqueue(record);
+void OutputWorker::submit(std::vector<SAMRead *> *records) {
+	output_queue->enqueue_bulk(records->begin(), records->size());
 }

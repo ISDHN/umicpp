@@ -59,7 +59,6 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	}
 
 	for (auto u : *unselected) {
-		bam_destroy1(u->to_sam_record());
 		delete u;
 	}
 	delete unselected;
