@@ -41,6 +41,8 @@ int bam_cliplen(const bam1_t *b) {
 		int op = bam_cigar_op(cigar[i]);
 		if (op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP) {
 			clip += bam_cigar_oplen(cigar[i]);
+		} else {
+			break;
 		}
 	}
 	return clip;
