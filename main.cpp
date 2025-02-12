@@ -127,6 +127,8 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	pool->wait_until_done();
 	std::cerr << "Done with deduplication! count: " << umi_count << std::endl;
+
+	output->close();
 	delete output;
 	// align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
 	// 	Alignment *alignment = entry.first;
