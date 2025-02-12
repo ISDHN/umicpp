@@ -1,11 +1,12 @@
 #include "include/alignment.h"
 
-Alignment::Alignment(bam1_t *record) {
+Alignment::Alignment(sam_hdr_t *header, bam1_t *record) {
 	strand = bam_is_rev(record);
 	int clip_len = bam_cliplen(record);
 	// not sure
 	coord = strand ? bam_endpos(record) + clip_len : bam_startpos(record) - clip_len;
-	ref = std::string(bam_get_qname(record));
+	const char *rname = sam_hdr_tid2name(header, record->core.tid);
+	ref = std::string(rname ? rname : "*");
 }
 
 std::string &Alignment::get_ref() {

@@ -14,6 +14,7 @@ auto options = "T:o:i:";
 
 struct read_in_args {
 	AlignMap *align_map;
+	sam_hdr_t *header;
 	bam1_t *record;
 	int *umi_length;
 };
@@ -36,7 +37,7 @@ void process_read(void *args) {
 
 	int *umi_length = read_args->umi_length;
 	AlignMap *align = read_args->align_map;
-	Alignment *alignment = new Alignment(read_args->record);
+	Alignment *alignment = new Alignment(read_args->header, read_args->record);
 	SAMRead *read = new SAMRead(read_args->record);
 
 	BitSet *umi = read->get_umi(*umi_length);
@@ -102,7 +103,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		assert(record);
 		record = bam_copy1(record, plhd);
 		assert(record);
-		read_in_args *args = new read_in_args{align_map, record, &umi_length};
+		read_in_args *args = new read_in_args{align_map, header, record, &umi_length};
 		pool->submit(process_read, args);
 	}
 	if (res < -1) {

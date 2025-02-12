@@ -11,7 +11,7 @@ class Alignment {
 	std::string ref;
 
   public:
-	Alignment(bam1_t *record);
+	Alignment(sam_hdr_t *header, bam1_t *record);
 	std::string &get_ref();
 	bool operator==(const Alignment &other) const;
 	int compare(const Alignment &other) const;
