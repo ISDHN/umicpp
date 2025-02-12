@@ -117,3 +117,7 @@ BitSet *char_set_nbit(BitSet *a, int idx) {
 	}
 	return a;
 }
+
+int umi_dist(BitSet *a, BitSet *b) {
+	return a->bit_count_xor(*b) / ENCODING_DIST;
+}

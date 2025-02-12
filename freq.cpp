@@ -6,7 +6,6 @@ ReadFreq::ReadFreq(SAMRead *read, int freq) {
 }
 
 ReadFreq::~ReadFreq() {
-	delete read;
 }
 
 UmiFreq::UmiFreq(BitSet *umi, ReadFreq *read_freq) {

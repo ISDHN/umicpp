@@ -5,19 +5,25 @@
 #include "include/bitset.h"
 #include "include/freq.h"
 #include "include/merge.h"
-#include "include/parallel_hashmap/phmap.h"
+#include "include/data.h"
+#include "include/map_alias.h"
+#include "include/parallel_algo.h"
 #include <getopt.h>
 
 auto options = "T:o:i:";
-
-using UmiMap = phmap::parallel_flat_hash_map<BitSet *, ReadFreq *, hash_bitset, phmap::priv::hash_default_eq<BitSet *>, phmap::priv::Allocator<phmap::priv::Pair<const BitSet *, ReadFreq *>>, 5, std::shared_mutex>;
-
-using AlignMap = phmap::parallel_flat_hash_map<Alignment *, UmiMap *, hash_alignment, phmap::priv::hash_default_eq<Alignment *>, phmap::priv::Allocator<phmap::priv::Pair<const Alignment *, UmiMap *>>, 8, std::shared_mutex>;
 
 struct read_in_args {
 	AlignMap *align_map;
 	bam1_t *record;
 	int *umi_length;
+};
+
+struct dedup_args {
+	UmiMap *umi_map;
+	OutputWorker *output;
+	int umi_length;
+	int k;
+	double percentage;
 };
 
 void process_read(void *args) {
@@ -66,6 +72,18 @@ void process_read(void *args) {
 	delete read_args;
 }
 
+void dedup(void *arg) {
+	dedup_args *dedup_arg = (dedup_args *)arg;
+	auto data = new ParallelFenwickBKTree();
+	auto deduped = parallel_directional(dedup_arg->umi_map, data, dedup_arg->umi_length, dedup_arg->k, dedup_arg->percentage);
+	for (SAMRead *read : *deduped) {
+		dedup_arg->output->submit(read->to_sam_record());
+		delete read;
+	}
+	delete deduped;
+	delete data;
+}
+
 int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool *pool) {
 	std::string umi_separator = "_";
 	SAMRead::set_default_umi_pattern(umi_separator);
@@ -80,7 +98,9 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		bam1_t *record = bam_init1();
-		bam_copy1(record, plhd);
+		assert(record);
+		record = bam_copy1(record, plhd);
+		assert(record);
 		read_in_args *args = new read_in_args{align_map, record, &umi_length};
 		pool->submit(process_read, args);
 	}
@@ -91,19 +111,35 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	bam_destroy1(plhd);
 
 	pool->wait_until_done();
-	std::cout << "read count " << align_map->size() << std::endl;
-	align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
-		Alignment *alignment = entry.first;
+	int align_pos_count = align_map->size();
+	std::cerr << "Done with reading! count: " << align_pos_count << std::endl;
+
+	int umi_count(0);
+	pool->set_limit(-1);
+
+	align_map->for_each_m([&umi_count, output, pool, umi_length, k, percentage](std::pair<Alignment *, UmiMap *> entry) {
+		delete entry.first;
 		UmiMap *umi_map = entry.second;
-		delete alignment;
-		umi_map->for_each_m([](std::pair<BitSet *, ReadFreq *> entry) {
-			BitSet *umi = entry.first;
-			ReadFreq *read_freq = entry.second;
-			delete umi;
-			delete read_freq;
-		});
-		delete umi_map;
+		umi_count += umi_map->size();
+		dedup_args *args = new dedup_args{umi_map, output, umi_length, k, percentage};
+		pool->submit(dedup, args);
 	});
+
+	pool->wait_until_done();
+	std::cerr << "Done with deduplication! count: " << umi_count << std::endl;
+	delete output;
+	// align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
+	// 	Alignment *alignment = entry.first;
+	// 	UmiMap *umi_map = entry.second;
+	// 	delete alignment;
+	// 	umi_map->for_each_m([](std::pair<BitSet *, ReadFreq *> entry) {
+	// 		BitSet *umi = entry.first;
+	// 		ReadFreq *read_freq = entry.second;
+	// 		delete umi;
+	// 		delete read_freq;
+	// 	});
+	// 	delete umi_map;
+	// });
 	delete align_map;
 	return 0;
 }

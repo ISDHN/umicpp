@@ -34,4 +34,6 @@ struct hash_bitset {
 	}
 };
 
+int umi_dist(BitSet *a, BitSet *b);
+
 #endif

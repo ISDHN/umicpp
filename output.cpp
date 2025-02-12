@@ -23,6 +23,11 @@ void OutputWorker::output() {
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
 	}
+	while (output_queue->try_dequeue(record)) {
+		int res = sam_write1(output_file, header, record);
+		assert(res >= 0);
+		bam_destroy1(record);
+	}
 }
 
 void OutputWorker::submit(bam1_t *record) {
