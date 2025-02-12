@@ -6,10 +6,13 @@ OutputWorker::OutputWorker(samFile *output_file, sam_hdr_t *header) : output_fil
 }
 
 OutputWorker::~OutputWorker() {
-	running = false;
-	output_thread->join();
 	delete output_thread;
 	delete output_queue;
+}
+
+void OutputWorker::close() {
+	running = false;
+	output_thread->join();
 }
 
 void OutputWorker::output() {

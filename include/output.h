@@ -16,11 +16,9 @@ class OutputWorker {
 
   public:
 	void output();
-
+	void close();
 	void submit(bam1_t *record);
-
 	OutputWorker(samFile *output_file, sam_hdr_t *header);
-
 	~OutputWorker();
 };
 

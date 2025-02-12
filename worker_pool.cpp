@@ -48,7 +48,6 @@ void WorkerPool::work(int thread_id) {
 			delete item;
 			n_working--;
 		} else {
-			n_working--;
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
 	}
