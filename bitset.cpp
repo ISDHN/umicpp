@@ -58,7 +58,7 @@ int BitSet::bit_count_xor(const BitSet &other) {
 	return count;
 }
 
-bool BitSet::operator==(const BitSet &other) {
+bool BitSet::operator==(const BitSet &other) const {
 	if (bits.size() != other.bits.size()) {
 		return false;
 	}

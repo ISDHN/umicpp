@@ -24,4 +24,10 @@ struct hash_alignment {
 	}
 };
 
+struct eq_alignment {
+	bool operator()(const Alignment *a, const Alignment *b) const {
+		return *a == *b;
+	}
+};
+
 #endif

@@ -19,7 +19,7 @@ class BitSet {
 	void set(int idx, bool bit);
 	void set_n_biit(int idx, bool bit);
 	int bit_count_xor(const BitSet &other);
-	bool operator==(const BitSet &other);
+	bool operator==(const BitSet &other) const;
 	int compare(const BitSet &other);
 	int hash_code();
 	std::string to_string();
@@ -31,6 +31,12 @@ BitSet *char_set_nbit(BitSet *a, int idx);
 struct hash_bitset {
 	size_t operator()(const BitSet *bs) const {
 		return ((BitSet *)bs)->hash_code();
+	}
+};
+
+struct eq_bitset {
+	bool operator()(const BitSet *a, const BitSet *b) const {
+		return *a == *b;
 	}
 };
 
