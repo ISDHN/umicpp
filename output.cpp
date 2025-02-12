@@ -3,6 +3,7 @@
 OutputWorker::OutputWorker(samFile *output_file, sam_hdr_t *header) : output_file(output_file), header(header) {
 	output_queue = new moodycamel::ConcurrentQueue<bam1_t *>();
 	output_thread = new std::thread(&OutputWorker::output, this);
+	sam_hdr_write(output_file, header);
 }
 
 OutputWorker::~OutputWorker() {
