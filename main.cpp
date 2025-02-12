@@ -80,6 +80,7 @@ void dedup(void *arg) {
 		dedup_arg->output->submit(read->to_sam_record());
 		delete read;
 	}
+	delete dedup_arg;
 	delete deduped;
 	delete data;
 }
@@ -127,9 +128,6 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	pool->wait_until_done();
 	std::cerr << "Done with deduplication! count: " << umi_count << std::endl;
-
-	output->close();
-	delete output;
 	// align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
 	// 	Alignment *alignment = entry.first;
 	// 	UmiMap *umi_map = entry.second;
@@ -174,6 +172,7 @@ int main(int argc, const char **argv) {
 
 	int res = dedup_and_merge(input_file, read_header, output, pool);
 
+	output->close();
 	delete pool;
 	delete output;
 	sam_hdr_destroy(read_header);
