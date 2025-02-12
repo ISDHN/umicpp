@@ -3,13 +3,13 @@
 int ENCODING_MAP(char c) {
 	switch (c) {
 		case 'A':
-			return 0b00;
-		case 'C':
-			return 0b01;
-		case 'G':
-			return 0b10;
+			return 0b000;
 		case 'T':
-			return 0b11;
+			return 0b101;
+		case 'C':
+			return 0b110;
+		case 'G':
+			return 0b011;
 		case UNDETERMINED_CHAR:
 			return UNDETERMINED;
 	}

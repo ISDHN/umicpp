@@ -2,7 +2,7 @@
 
 BitSet::BitSet(int length) {
 	bits = std::vector<uint64_t>(length / CHUNK_SIZE + !!(length % CHUNK_SIZE), 0);
-	n_bits = std::vector<uint64_t>(0);
+	n_bits = std::vector<uint64_t>();
 	recalc_hash = true;
 	hash = 0;
 }

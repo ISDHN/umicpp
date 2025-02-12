@@ -12,7 +12,7 @@ constexpr int CHUNK_SIZE = 64;
 
 constexpr int ENCODING_DIST = 2;
 constexpr int ENCODING_LENGTH = 3;
-constexpr char ALPHABET[] = "ACGTN";
+constexpr char ALPHABET[] = "ATCGN";
 constexpr int UNDETERMINED = 0b100;
 constexpr char UNDETERMINED_CHAR = 'N';
 constexpr int ANY = 0b111;
