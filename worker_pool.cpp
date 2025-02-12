@@ -1,6 +1,6 @@
 #include "include/worker_pool.h"
 
-WorkerPool::WorkerPool(int n_threads) : n_working(0) {
+WorkerPool::WorkerPool(int n_threads) : n_working(0), n_threads(n_threads), limit(0) { // limit should set from low to high
 	queue = new moodycamel::ConcurrentQueue<work_item *>();
 	for (int i = 0; i < n_threads; i++) {
 		workers.push_back(new std::thread(&WorkerPool::work, this, i));
@@ -28,6 +28,10 @@ void WorkerPool::set_limit(int limit) {
 		std::cerr << "Cannot set limit while workers are working" << std::endl;
 		return;
 	}
+	if (limit < 0) {
+		limit = n_threads;
+	}
+
 	this->limit = limit;
 }
 

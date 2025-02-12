@@ -18,7 +18,8 @@ class WorkerPool {
   private:
 	std::vector<std::thread *> workers;
 	bool running = true;
-	u_int32_t limit;
+	int limit;
+	int n_threads;
 	std::atomic_int32_t n_working;
 	moodycamel::ConcurrentQueue<work_item *> *queue;
 	void work(int thread_id);
