@@ -96,9 +96,11 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	AlignMap *align_map = new AlignMap(1 << 16);
 
 	int res = 0;
+	int total_count = 0;
 	pool->set_limit(8);
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
+		total_count++;
 		bam1_t *record = bam_init1();
 		assert(record);
 		record = bam_copy1(record, plhd);
@@ -114,7 +116,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	pool->wait_until_done();
 	int align_pos_count = align_map->size();
-	std::cerr << "Done with reading! count: " << align_pos_count << std::endl;
+	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
 
 	int umi_count(0);
 	pool->set_limit(-1);
