@@ -127,7 +127,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	});
 
 	pool->wait_until_done();
-	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
+	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;
 
 	delete align_map;
 	return 0;

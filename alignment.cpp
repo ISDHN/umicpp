@@ -2,9 +2,9 @@
 
 Alignment::Alignment(sam_hdr_t *header, bam1_t *record) {
 	strand = bam_is_rev(record);
-	int clip_len = bam_cliplen(record);
-	// not sure
-	coord = strand ? bam_endpos(record) + clip_len : bam_startpos(record) - clip_len;
+	int clip_len = bam_cliplen(record, strand);
+	// not sure; convert 0-based to 1-based
+	coord = strand ? bam_endpos(record) + 1 + clip_len : bam_startpos(record) + 1 - clip_len;
 	const char *rname = sam_hdr_tid2name(header, record->core.tid);
 	ref = std::string(rname ? rname : "*");
 }

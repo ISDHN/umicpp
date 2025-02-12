@@ -22,6 +22,6 @@ constexpr int HASH_CONST = 31;
 int ENCODING_MAP(char c);
 int ENCODING_IDX(int i);
 
-int bam_cliplen(const bam1_t *b);
+int bam_cliplen(const bam1_t *b, bool strand);
 
 #endif

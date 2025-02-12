@@ -34,15 +34,27 @@ int ENCODING_IDX(int i) {
 	assert(0);
 }
 
-int bam_cliplen(const bam1_t *b) {
+int bam_cliplen(const bam1_t *b, bool strand) {
 	int clip = 0;
 	uint32_t *cigar = bam_get_cigar(b);
-	for (int i = 0; i < b->core.n_cigar; i++) {
-		int op = bam_cigar_op(cigar[i]);
-		if (op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP) {
-			clip += bam_cigar_oplen(cigar[i]);
-		} else {
-			break;
+	int size = b->core.n_cigar;
+	if (strand) {
+		for (int i = size - 1; i >= 0; i--) {
+			int op = bam_cigar_op(cigar[i]);
+			if (op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP) {
+				clip += bam_cigar_oplen(cigar[i]);
+			} else {
+				break;
+			}
+		}
+	} else {
+		for (int i = 0; i < size; i++) {
+			int op = bam_cigar_op(cigar[i]);
+			if (op == BAM_CSOFT_CLIP || op == BAM_CHARD_CLIP) {
+				clip += bam_cigar_oplen(cigar[i]);
+			} else {
+				break;
+			}
 		}
 	}
 	return clip;
