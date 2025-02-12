@@ -127,19 +127,8 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	});
 
 	pool->wait_until_done();
-	std::cerr << "Done with deduplication! count: " << umi_count << std::endl;
-	// align_map->for_each_m([](std::pair<Alignment *, UmiMap *> entry) {
-	// 	Alignment *alignment = entry.first;
-	// 	UmiMap *umi_map = entry.second;
-	// 	delete alignment;
-	// 	umi_map->for_each_m([](std::pair<BitSet *, ReadFreq *> entry) {
-	// 		BitSet *umi = entry.first;
-	// 		ReadFreq *read_freq = entry.second;
-	// 		delete umi;
-	// 		delete read_freq;
-	// 	});
-	// 	delete umi_map;
-	// });
+	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
+
 	delete align_map;
 	return 0;
 }

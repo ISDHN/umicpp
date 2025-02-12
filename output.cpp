@@ -18,10 +18,12 @@ void OutputWorker::close() {
 
 void OutputWorker::output() {
 	SAMRead *record;
+	int count = 0;
 	while (running) {
 		if (output_queue->try_dequeue(record)) {
 			int res = sam_write1(output_file, header, record->to_sam_record());
 			assert(res >= 0);
+			count++;
 			delete record;
 		} else {
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -30,8 +32,10 @@ void OutputWorker::output() {
 	while (output_queue->try_dequeue(record)) {
 		int res = sam_write1(output_file, header, record->to_sam_record());
 		assert(res >= 0);
+		count++;
 		delete record;
 	}
+	std::cerr << "Wrote " << count << " records after dedup" << std::endl;
 }
 
 void OutputWorker::submit(std::vector<SAMRead *> *records) {
