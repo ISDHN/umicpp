@@ -3,33 +3,24 @@
 
 #include <thread>
 #include <mutex>
-#include <atomic>
 #include "common.h"
-#include "concurrent_queue.h"
-
-typedef void (*work_func)(void *);
-
-struct work_item {
-	work_func func;
-	void *arg;
-};
+#include "work_group.h"
+#include "work_basic.h"
+#include "parallel_hashmap/phmap.h"
 
 class WorkerPool {
   private:
 	std::vector<std::thread *> workers;
+	phmap::flat_hash_set<WorkGroup *> groups;
 	bool running = true;
-	int limit;
-	int n_threads;
-	std::atomic_int32_t n_working;
-	moodycamel::ConcurrentQueue<work_item *> *queue;
-	void work(int thread_id);
+	void work();
 
   public:
 	WorkerPool(int n_threads);
 	~WorkerPool();
-	void submit(work_func func, void *arg);
-	void set_limit(int limit);
-	void wait_until_done();
+	int n_threads;
+	void add_group(WorkGroup *group);
+	void remove_group(WorkGroup *group);
 };
 
 #endif

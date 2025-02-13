@@ -1,9 +1,8 @@
 #include "include/worker_pool.h"
 
-WorkerPool::WorkerPool(int n_threads) : n_working(0), n_threads(n_threads), limit(0) { // limit should set from low to high
-	queue = new moodycamel::ConcurrentQueue<work_item *>();
+WorkerPool::WorkerPool(int n_threads) : n_threads(n_threads) { // limit should set from low to high
 	for (int i = 0; i < n_threads; i++) {
-		workers.push_back(new std::thread(&WorkerPool::work, this, i));
+		workers.push_back(new std::thread(&WorkerPool::work, this));
 	}
 }
 
@@ -13,48 +12,30 @@ WorkerPool::~WorkerPool() {
 		worker->join();
 		delete worker;
 	}
-	delete queue;
 }
 
-void WorkerPool::submit(work_func func, void *arg) {
-	work_item *item = new work_item{func, arg};
-	assert(~(uintptr_t)queue);
-	n_working++;
-	queue->enqueue(item);
-}
-
-void WorkerPool::set_limit(int limit) {
-	if (n_working > 0) {
-		std::cerr << "Cannot set limit while workers are working" << std::endl;
-		return;
-	}
-	if (limit < 0) {
-		limit = n_threads;
-	}
-
-	this->limit = limit;
-}
-
-void WorkerPool::work(int thread_id) {
+void WorkerPool::work() {
 	work_item *item;
+	bool got_work = false;
 	while (running) {
-		if (thread_id >= limit) {
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
-			continue;
+		for (auto &group : groups) {
+			if (group->get_work(item)) {
+				got_work = true;
+				item->func(item->arg);
+				group->n_work--;
+				group->n_running--;
+			}
 		}
-		assert(~(uintptr_t)queue);
-		if (queue->try_dequeue(item)) {
-			item->func(item->arg);
-			delete item;
-			n_working--;
-		} else {
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		if (!got_work) {
+			std::this_thread::sleep_for(std::chrono::microseconds(1));
 		}
 	}
 }
 
-void WorkerPool::wait_until_done() {
-	while (n_working > 0) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-	}
+void WorkerPool::add_group(WorkGroup *group) {
+	groups.insert(group);
+}
+
+void WorkerPool::remove_group(WorkGroup *group) {
+	groups.erase(group);
 }

@@ -1,6 +1,6 @@
 #include "include/common.h"
 #include "include/output.h"
-#include "include/worker_pool.h"
+#include "include/work_group.h"
 #include "include/alignment.h"
 #include "include/bitset.h"
 #include "include/freq.h"
@@ -94,7 +94,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	int res = 0;
 	int total_count = 0;
-	pool->set_limit(8);
+	WorkGroup *group = new WorkGroup(pool, 8);
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		total_count++;
@@ -103,7 +103,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		record = bam_copy1(record, plhd);
 		assert(record);
 		read_in_args *args = new read_in_args{align_map, header, record, &umi_length};
-		pool->submit(process_read, args);
+		group->submit(process_read, args);
 	}
 	if (res < -1) {
 		std::cerr << "Error reading record" << std::endl;
@@ -111,24 +111,25 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	}
 	bam_destroy1(plhd);
 
-	pool->wait_until_done();
+	group->wait_until_done();
 	int align_pos_count = align_map->size();
 	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
 
+	delete group;
 	int umi_count(0);
-	pool->set_limit(-1);
+	group = new WorkGroup(pool, -1);
 
-	align_map->for_each_m([&umi_count, output, pool, umi_length, k, percentage](std::pair<Alignment *, UmiMap *> entry) {
+	align_map->for_each_m([&umi_count, output, pool, umi_length, k, percentage, group](std::pair<Alignment *, UmiMap *> entry) {
 		delete entry.first;
 		UmiMap *umi_map = entry.second;
 		umi_count += umi_map->size();
 		dedup_args *args = new dedup_args{umi_map, output, umi_length, k, percentage};
-		pool->submit(dedup, args);
+		group->submit(dedup, args);
 	});
 
-	pool->wait_until_done();
+	group->wait_until_done();
 	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;
-
+	delete group;
 	delete align_map;
 	return 0;
 }
