@@ -94,7 +94,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	int res = 0;
 	int total_count = 0;
-	WorkGroup *group = new WorkGroup(pool, 8);
+	WorkGroup *group = new WorkGroup(pool, 16);
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		total_count++;
@@ -162,8 +162,8 @@ int main(int argc, const char **argv) {
 
 	int res = dedup_and_merge(input_file, read_header, output, pool);
 
-	output->close();
 	delete pool;
+	output->close();
 	delete output;
 	sam_hdr_destroy(read_header);
 	sam_close(input_file);

@@ -15,6 +15,10 @@ WorkerPool::~WorkerPool() {
 		worker->join();
 		delete worker;
 	}
+#ifndef NDEBUG
+	watcher->join();
+	delete watcher;
+#endif
 }
 
 #ifndef NDEBUG
