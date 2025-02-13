@@ -1,6 +1,6 @@
 #include "include/worker_pool.h"
 
-WorkerPool::WorkerPool(int n_threads) : n_threads(n_threads), n_runing(0) { // limit should set from low to high
+WorkerPool::WorkerPool(int n_threads) : n_threads(n_threads) {
 	for (int i = 0; i < n_threads; i++) {
 		workers.push_back(new std::thread(&WorkerPool::work, this));
 	}

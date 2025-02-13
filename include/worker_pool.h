@@ -14,7 +14,7 @@ class WorkerPool {
 	phmap::flat_hash_set<WorkGroup *> groups;
 	bool running = true;
 #ifndef NDEBUG
-	std::atomic_uint32_t n_runing;
+	std::atomic_uint32_t n_runing = 0;
 	std::thread *watcher;
 	void watch();
 #endif
