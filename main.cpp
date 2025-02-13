@@ -94,7 +94,9 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	int res = 0;
 	int total_count = 0;
-	WorkGroup *group = new WorkGroup(pool, 16);
+	pool->set_limit(4);
+	WorkGroup *group = new WorkGroup(pool, 4);
+
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		total_count++;
@@ -117,6 +119,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	delete group;
 	int umi_count(0);
+	pool->set_limit(-1);
 	group = new WorkGroup(pool, -1);
 
 	align_map->for_each_m([&umi_count, output, pool, umi_length, k, percentage, group](std::pair<Alignment *, UmiMap *> entry) {
