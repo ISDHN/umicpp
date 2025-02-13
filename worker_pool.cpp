@@ -1,9 +1,12 @@
 #include "include/worker_pool.h"
 
-WorkerPool::WorkerPool(int n_threads) : n_threads(n_threads) { // limit should set from low to high
+WorkerPool::WorkerPool(int n_threads) : n_threads(n_threads), n_runing(0) { // limit should set from low to high
 	for (int i = 0; i < n_threads; i++) {
 		workers.push_back(new std::thread(&WorkerPool::work, this));
 	}
+#ifndef NDEBUG
+	watcher = new std::thread(&WorkerPool::watch, this);
+#endif
 }
 
 WorkerPool::~WorkerPool() {
@@ -14,16 +17,32 @@ WorkerPool::~WorkerPool() {
 	}
 }
 
+#ifndef NDEBUG
+void WorkerPool::watch() {
+	while (running) {
+		std::this_thread::sleep_for(std::chrono::seconds(1));
+		std::cerr << "\r\033[kRunning: " << n_runing << ", group count: " << groups.size();
+	}
+}
+#endif
+
 void WorkerPool::work() {
 	work_item *item;
-	bool got_work = false;
 	while (running) {
+		bool got_work = false;
 		for (auto &group : groups) {
 			if (group->get_work(item)) {
 				got_work = true;
+#ifndef NDEBUG
+				n_runing++;
+#endif
 				item->func(item->arg);
 				group->n_work--;
 				group->n_running--;
+#ifndef NDEBUG
+				n_runing--;
+#endif
+				delete item;
 			}
 		}
 		if (!got_work) {

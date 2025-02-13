@@ -4,7 +4,7 @@ OutputWorker::OutputWorker(samFile *output_file, sam_hdr_t *header) : output_fil
 	output_queue = new moodycamel::ConcurrentQueue<SAMRead *>();
 	output_thread = new std::thread(&OutputWorker::output, this);
 	int res = sam_hdr_write(output_file, header);
-	assert(res);
+	assert(res != -1);
 }
 
 OutputWorker::~OutputWorker() {
