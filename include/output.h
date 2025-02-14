@@ -7,6 +7,8 @@
 #include <thread>
 #include "concurrent_queue.h"
 
+constexpr int BAM_BLOCK_SIZE = 2 * 1024 * 1024;
+
 class OutputWorker {
   private:
 	samFile *output_file;

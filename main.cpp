@@ -118,7 +118,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	int umi_count(0);
 	pool->set_limit(-1);
 
-	align_map->for_each_m([&umi_count, output, pool, umi_length, k, percentage](std::pair<Alignment *, UmiMap *> entry) {
+	align_map->for_each([&umi_count, output, pool, umi_length, k, percentage](std::pair<Alignment *, UmiMap *> entry) {
 		delete entry.first;
 		UmiMap *umi_map = entry.second;
 		umi_count += umi_map->size();
@@ -161,8 +161,8 @@ int main(int argc, const char **argv) {
 
 	int res = dedup_and_merge(input_file, read_header, output, pool);
 
-	output->close();
 	delete pool;
+	output->close();
 	delete output;
 	sam_hdr_destroy(read_header);
 	sam_close(input_file);

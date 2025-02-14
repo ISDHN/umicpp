@@ -3,7 +3,7 @@ LIB_FLAGS = -lhts -lz -lpthread
 CXX_FLAGS = 
 
 DEBUG_FLAGS = -g -O0 -fno-omit-frame-pointer -fsanitize=address
-RELEASE_FLAGS = -O3 -DNDEBUG -flto=auto
+RELEASE_FLAGS = -g -O3 -DNDEBUG -flto=auto
 
 CPP_FILE = $(wildcard ./*.cpp)
 OBJ_FILE = $(CPP_FILE:.cpp=.o)

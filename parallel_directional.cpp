@@ -25,7 +25,7 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	UmiFreqMap *m = new UmiFreqMap();
 	int idx = 0;
 
-	reads->for_each_m([&idx, freq, m](std::pair<BitSet *, ReadFreq *> entry) {
+	reads->for_each([&idx, freq, m](std::pair<BitSet *, ReadFreq *> entry) {
 		(*freq)[idx++] = new UmiFreq(entry.first, entry.second);
 		m->insert({entry.first, entry.second->freq});
 	});
