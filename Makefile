@@ -1,4 +1,4 @@
-CXX = g++
+CXX = icpx
 LIB_FLAGS = -lhts -lz -lpthread
 CXX_FLAGS = 
 
