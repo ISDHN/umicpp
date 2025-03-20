@@ -39,6 +39,7 @@ void process_read(void *args) {
 	AlignMap *align = read_args->align_map;
 	Alignment *alignment = new Alignment(read_args->header, read_args->record);
 	SAMRead *read = new SAMRead(read_args->record);
+	delete read_args;
 
 	BitSet *umi = read->get_umi(*umi_length);
 	if (*umi_length == -1) {
@@ -52,6 +53,7 @@ void process_read(void *args) {
 		align_pair->second = umi_read;
 	} else {
 		align->find(align_pair, alignment);
+		delete alignment;
 		UmiMap *umi_read = align_pair->second;
 		UmiMap::accessor umi_pair;
 		if (umi_read->insert(umi_pair, umi)) {
@@ -61,20 +63,17 @@ void process_read(void *args) {
 			prev->read = avg_qual_merge(read, prev->read);
 			prev->freq++;
 		}
-		delete alignment;
 	}
-
-	delete read_args;
 }
 
 void dedup(void *arg) {
 	dedup_args *dedup_arg = (dedup_args *)arg;
 	auto data = new ParallelFenwickBKTree();
 	auto deduped = parallel_directional(dedup_arg->umi_map, data, dedup_arg->umi_length, dedup_arg->k, dedup_arg->percentage);
+	delete data;
 	dedup_arg->output->submit(deduped);
 	delete dedup_arg;
 	delete deduped;
-	delete data;
 }
 
 int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool *pool) {
@@ -103,6 +102,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		std::cerr << "Error reading record" << std::endl;
 		assert(0);
 	}
+	sam_close(input_file);
 	bam_destroy1(plhd);
 
 	pool->wait_until_done();
@@ -119,10 +119,10 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		pool->submit(dedup, args);
 	}
 
+	delete align_map;
 	pool->wait_until_done();
 	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;
 
-	delete align_map;
 	return 0;
 }
 
@@ -158,7 +158,5 @@ int main(int argc, const char **argv) {
 	output->close();
 	delete output;
 	sam_hdr_destroy(read_header);
-	sam_close(input_file);
-	sam_close(output_file);
 	return res;
 }

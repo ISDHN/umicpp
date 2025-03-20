@@ -10,6 +10,7 @@ OutputWorker::OutputWorker(samFile *output_file, sam_hdr_t *header) : output_fil
 }
 
 OutputWorker::~OutputWorker() {
+	sam_close(output_file);
 	delete output_thread;
 	delete output_queue;
 }
@@ -25,18 +26,18 @@ void OutputWorker::output() {
 	while (running) {
 		if (output_queue->try_dequeue(record)) {
 			int res = sam_write1(output_file, header, record->to_sam_record());
+			delete record;
 			assert(res >= 0);
 			count++;
-			delete record;
 		} else {
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
 	}
 	while (output_queue->try_dequeue(record)) {
 		int res = sam_write1(output_file, header, record->to_sam_record());
+		delete record;
 		assert(res >= 0);
 		count++;
-		delete record;
 	}
 	std::cerr << "Wrote " << count << " records after dedup" << std::endl;
 }

@@ -1,6 +1,5 @@
 #include "include/parallel_algo.h"
 #include "include/freq.h"
-#include <numeric>
 
 void visit_remove(BitSet *u, UmiAdj *adj, UmiSet *visited) {
 	if (visited->contains(u)) {
@@ -30,6 +29,7 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 		(*freq)[idx++] = new UmiFreq(entry->first, entry->second);
 		m->insert({entry->first, entry->second->freq});
 	}
+	delete reads;
 
 	std::sort(freq->begin(), freq->end(), [](UmiFreq *a, UmiFreq *b) {
 		return a->read_freq->freq > b->read_freq->freq;
@@ -37,16 +37,12 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	data->init(m, umi_length, k);
 	delete m;
 
-	std::vector<UmiSet *> *adj_idx = new std::vector<UmiSet *>(size, nullptr);
 	UmiAdj *adj = new UmiAdj();
 
-	std::vector<int> *range = new std::vector<int>(size);
-	std::iota(range->begin(), range->end(), 0);
-	std::for_each(range->begin(), range->end(), [adj, adj_idx, freq, data, k, percentage](int i) {
+	for (int i = 0; i < size; i++) {
 		auto res = data->near((*freq)[i]->umi, k, (int)(percentage * ((*freq)[i]->read_freq->freq + 1)));
-		(*adj_idx)[i] = res;
 		adj->insert({(*freq)[i]->umi, res});
-	});
+	}
 
 	UmiSet *visited = new UmiSet();
 	std::vector<SAMRead *> *unselected = new std::vector<SAMRead *>();
@@ -59,18 +55,13 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 		}
 	}
 
+	delete visited;
 	for (auto u : *unselected) {
 		delete u;
 	}
 	delete unselected;
-	delete visited;
-	delete range;
 	delete adj;
-	for (auto a : *adj_idx) {
-		delete a;
-	}
-	delete adj_idx;
-	delete reads;
+
 	for (auto f : *freq) {
 		delete f;
 	}
