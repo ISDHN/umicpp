@@ -30,4 +30,14 @@ struct eq_alignment {
 	}
 };
 
+struct hash_compare_alignment {
+	std::size_t hash(const Alignment *a) const {
+		return a->hash_code();
+	}
+
+	bool equal(const Alignment *a, const Alignment *b) const {
+		return *a == *b;
+	}
+};
+
 #endif

@@ -45,30 +45,24 @@ void process_read(void *args) {
 		*umi_length = read->get_umi_length();
 	}
 
-	auto modify_umi = [umi, read](std::pair<BitSet *, ReadFreq *> entry) {
-		ReadFreq *prev = entry.second;
-		prev->read = avg_qual_merge(read, prev->read);
-		prev->freq++;
-		delete umi;
-	};
-
-	auto create_umi = [umi, read](auto ctor) {
-		ctor(umi, new ReadFreq(read, 1));
-	};
-
-	auto modify_align = [alignment, umi, modify_umi, create_umi](std::pair<Alignment *, UmiMap *> entry) {
-		UmiMap *umi_read = entry.second;
-		umi_read->lazy_emplace_l(umi, modify_umi, create_umi);
-		delete alignment;
-	};
-
-	auto create_align = [alignment, umi, read](auto ctor) {
+	AlignMap::accessor align_pair;
+	if (align->insert(align_pair, alignment)) {
 		UmiMap *umi_read = new UmiMap(4);
 		umi_read->insert({umi, new ReadFreq(read, 1)});
-		ctor(alignment, umi_read);
-	};
-
-	align->lazy_emplace_l(alignment, modify_align, create_align);
+		align_pair->second = umi_read;
+	} else {
+		align->find(align_pair, alignment);
+		UmiMap *umi_read = align_pair->second;
+		UmiMap::accessor umi_pair;
+		if (umi_read->insert(umi_pair, umi)) {
+			umi_pair->second = new ReadFreq(read, 1);
+		} else {
+			ReadFreq *prev = umi_pair->second;
+			prev->read = avg_qual_merge(read, prev->read);
+			prev->freq++;
+		}
+		delete alignment;
+	}
 
 	delete read_args;
 }
@@ -94,7 +88,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	int res = 0;
 	int total_count = 0;
-	pool->set_limit(8);
+	pool->set_limit(-1);
 	bam1_t *plhd = bam_init1();
 	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
 		total_count++;
@@ -116,15 +110,14 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
 
 	int umi_count(0);
-	pool->set_limit(-1);
 
-	align_map->for_each([&umi_count, output, pool, umi_length, k, percentage](std::pair<Alignment *, UmiMap *> entry) {
-		delete entry.first;
-		UmiMap *umi_map = entry.second;
+	for (auto entry = align_map->begin(); entry != align_map->end(); entry++) {
+		delete entry->first;
+		UmiMap *umi_map = entry->second;
 		umi_count += umi_map->size();
 		dedup_args *args = new dedup_args{umi_map, output, umi_length, k, percentage};
 		pool->submit(dedup, args);
-	});
+	}
 
 	pool->wait_until_done();
 	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;

@@ -3,12 +3,13 @@
 
 #include "parallel_hashmap/phmap.h"
 #include "bitset.h"
+#include "oneapi/tbb/concurrent_hash_map.h"
 #include "freq.h"
 #include "alignment.h"
 
-using UmiMap = phmap::parallel_flat_hash_map<BitSet *, ReadFreq *, hash_bitset, eq_bitset, phmap::priv::Allocator<phmap::priv::Pair<const BitSet *, ReadFreq *>>, 4, std::shared_mutex>;
+using UmiMap = oneapi::tbb::concurrent_hash_map<BitSet *, ReadFreq *, hash_compare_bitset>;
 
-using AlignMap = phmap::parallel_flat_hash_map<Alignment *, UmiMap *, hash_alignment, eq_alignment, phmap::priv::Allocator<phmap::priv::Pair<const Alignment *, UmiMap *>>, 8, std::shared_mutex>;
+using AlignMap = oneapi::tbb::concurrent_hash_map<Alignment *, UmiMap *, hash_compare_alignment>;
 
 using UmiFreqMap = phmap::parallel_flat_hash_map<BitSet *, int, hash_bitset>;
 

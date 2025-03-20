@@ -40,6 +40,16 @@ struct eq_bitset {
 	}
 };
 
+struct hash_compare_bitset {
+	std::size_t hash(const BitSet *bs) const {
+		return ((BitSet *)bs)->hash_code();
+	}
+
+	bool equal(const BitSet *a, const BitSet *b) const {
+		return *a == *b;
+	}
+};
+
 int umi_dist(BitSet *a, BitSet *b);
 
 #endif

@@ -1,5 +1,5 @@
 CXX = icpx
-LIB_FLAGS = -lhts -lz -lpthread
+LIB_FLAGS = -lhts -lz -lpthread -ltbb
 CXX_FLAGS = 
 
 DEBUG_FLAGS = -g -O0 -fno-omit-frame-pointer -fsanitize=address
