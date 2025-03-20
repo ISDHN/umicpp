@@ -7,10 +7,11 @@ void visit_remove(BitSet *u, UmiAdj *adj, UmiSet *visited) {
 		return;
 	}
 
-	auto c = adj->at(u);
+	UmiAdj::accessor c;
+	adj->find(c, u);
 	visited->insert(u);
 
-	for (auto v : *c) {
+	for (auto v : *(c->second)) {
 		if (*u == *v) {
 			continue;
 		}

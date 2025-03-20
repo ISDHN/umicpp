@@ -4,17 +4,17 @@ void ParallelFenwickBKTree::init(UmiFreqMap *umi_freq, int umi_length, int max_e
 	initialized = true;
 	this->umi_length = umi_length;
 	freqs = new std::map<int, int>();
-	umi_freq->for_each([this](std::pair<BitSet *, int> entry) {
-		freqs->insert({entry.second, 0});
-	});
+	for (auto entry = umi_freq->begin(); entry != umi_freq->end(); entry++) {
+		freqs->insert({entry->second, 0});
+	}
 	int idx = 0;
 	for (auto it = freqs->begin(); it != freqs->end(); it++) {
 		it->second = idx++;
 	}
 	fenwick = new std::vector<Node *>(freqs->size() + 1, nullptr);
-	umi_freq->for_each([this](std::pair<BitSet *, int> entry) {
-		insert(entry.first, entry.second);
-	});
+	for (auto entry = umi_freq->begin(); entry != umi_freq->end(); entry++) {
+		insert(entry->first, entry->second);
+	}
 }
 
 ParallelFenwickBKTree::~ParallelFenwickBKTree() {
