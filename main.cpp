@@ -9,6 +9,7 @@
 #include "include/map_alias.h"
 #include "include/parallel_algo.h"
 #include <getopt.h>
+#include <malloc.h>
 
 auto options = "T:o:i:";
 
@@ -88,22 +89,19 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	int res = 0;
 	int total_count = 0;
 	pool->set_limit(-1);
-	bam1_t *plhd = bam_init1();
-	while ((res = sam_read1(input_file, header, plhd)) >= 0) {
+	bam1_t *record = bam_init1();
+	while ((res = sam_read1(input_file, header, record)) >= 0) {
 		total_count++;
-		bam1_t *record = bam_init1();
-		assert(record);
-		record = bam_copy1(record, plhd);
-		assert(record);
 		read_in_args *args = new read_in_args{align_map, header, record, &umi_length};
 		pool->submit(process_read, args);
+		record = bam_init1();
 	}
 	if (res < -1) {
 		std::cerr << "Error reading record" << std::endl;
 		assert(0);
 	}
 	sam_close(input_file);
-	bam_destroy1(plhd);
+	bam_destroy1(record);
 
 	pool->wait_until_done();
 	int align_pos_count = align_map->size();
@@ -120,6 +118,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	}
 
 	delete align_map;
+	malloc_trim(0);
 	pool->wait_until_done();
 	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;
 
