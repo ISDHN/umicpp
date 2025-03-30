@@ -60,6 +60,7 @@ void process_read(void *args) {
 		if (umi_read->insert(umi_pair, umi)) {
 			umi_pair->second = new ReadFreq(read, 1);
 		} else {
+			delete umi;
 			ReadFreq *prev = umi_pair->second;
 			prev->read = avg_qual_merge(read, prev->read);
 			prev->freq++;

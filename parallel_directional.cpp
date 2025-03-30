@@ -60,11 +60,16 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 		delete u;
 	}
 	delete unselected;
+
+	for (auto umi : *adj) {
+		delete umi.second;
+	}
 	delete adj;
 
 	for (auto f : *freq) {
 		delete f;
 	}
 	delete freq;
+
 	return res;
 }
