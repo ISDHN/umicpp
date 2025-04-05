@@ -99,8 +99,8 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	}
 	sam_close(input_file);
 	bam_destroy1(record);
-
 	pool.wait_until_done();
+	malloc_trim(0);
 	int align_pos_count = align_map->size();
 	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
 
@@ -149,9 +149,8 @@ int main(int argc, const char **argv) {
 	WorkerPool pool = WorkerPool(n_thread);
 
 	int res = dedup_and_merge(input_file, read_header, &output, pool);
-	pool.wait_until_done();
-
 	output.close();
+	fclose(stdout);
 	sam_hdr_destroy(read_header);
 	return res;
 }
