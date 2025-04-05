@@ -79,9 +79,6 @@ void dedup(void *arg) {
 }
 
 int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool &pool) {
-	std::string umi_separator = "_";
-	SAMRead::set_default_umi_pattern(umi_separator);
-
 	int umi_length = -1; // auto-detect
 	int k = 1;
 	double percentage = 0.5;
