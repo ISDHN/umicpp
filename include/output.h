@@ -13,16 +13,15 @@ class OutputWorker {
   private:
 	samFile *output_file;
 	sam_hdr_t *header;
-	moodycamel::ConcurrentQueue<SAMRead *> *output_queue;
+	moodycamel::ConcurrentQueue<SAMRead *> output_queue;
 	bool running = true;
-	std::thread *output_thread;
+	std::thread output_thread;
 
   public:
 	void output();
 	void close();
 	void submit(std::vector<SAMRead *> *records);
 	OutputWorker(samFile *output_file, sam_hdr_t *header);
-	~OutputWorker();
 };
 
 #endif

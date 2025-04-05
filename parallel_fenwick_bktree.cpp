@@ -84,7 +84,7 @@ void ParallelFenwickBKTree::insert(BitSet *umi, int freq) {
 
 			do {
 				dist = umi_dist(umi, curr->get_umi());
-			} while (curr = curr->init_node(dist, umi, umi_length));
+			} while ((curr = curr->init_node(dist, umi, umi_length)));
 		}
 	}
 }

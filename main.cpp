@@ -43,7 +43,7 @@ void process_read(void *args) {
 	delete read_args;
 
 	BitSet *umi = read->get_umi(*umi_length);
-	if (*umi_length == -1) {
+	if (*umi_length == -1) [[unlikely]] {
 		*umi_length = read->get_umi_length();
 	}
 
@@ -78,7 +78,7 @@ void dedup(void *arg) {
 	delete deduped;
 }
 
-int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool *pool) {
+int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool &pool) {
 	std::string umi_separator = "_";
 	SAMRead::set_default_umi_pattern(umi_separator);
 
@@ -89,12 +89,11 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 
 	int res = 0;
 	int total_count = 0;
-	pool->set_limit(-1);
 	bam1_t *record = bam_init1();
 	while ((res = sam_read1(input_file, header, record)) >= 0) {
 		total_count++;
 		read_in_args *args = new read_in_args{align_map, header, record, &umi_length};
-		pool->submit(process_read, args);
+		pool.submit(process_read, args);
 		record = bam_init1();
 	}
 	if (res < -1) {
@@ -104,7 +103,7 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 	sam_close(input_file);
 	bam_destroy1(record);
 
-	pool->wait_until_done();
+	pool.wait_until_done();
 	int align_pos_count = align_map->size();
 	std::cerr << "Done with reading! Total count: " << total_count << "; align count: " << align_pos_count << std::endl;
 
@@ -115,12 +114,12 @@ int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output
 		UmiMap *umi_map = entry->second;
 		umi_count += umi_map->size();
 		dedup_args *args = new dedup_args{umi_map, output, umi_length, k, percentage};
-		pool->submit(dedup, args);
+		pool.submit(dedup, args);
 	}
 
 	delete align_map;
 	malloc_trim(0);
-	pool->wait_until_done();
+	pool.wait_until_done();
 	std::cerr << "Done with dedupping! umi count: " << umi_count << std::endl;
 
 	return 0;
@@ -149,14 +148,13 @@ int main(int argc, const char **argv) {
 	}
 	sam_hdr_t *read_header = sam_hdr_read(input_file);
 	assert(read_header);
-	OutputWorker *output = new OutputWorker(output_file, read_header);
-	WorkerPool *pool = new WorkerPool(n_thread);
+	OutputWorker output = OutputWorker(output_file, read_header);
+	WorkerPool pool = WorkerPool(n_thread);
 
-	int res = dedup_and_merge(input_file, read_header, output, pool);
+	int res = dedup_and_merge(input_file, read_header, &output, pool);
+	pool.wait_until_done();
 
-	delete pool;
-	output->close();
-	delete output;
+	output.close();
 	sam_hdr_destroy(read_header);
 	return res;
 }

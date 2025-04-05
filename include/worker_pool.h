@@ -16,19 +16,17 @@ struct work_item {
 
 class WorkerPool {
   private:
-	std::vector<std::thread *> workers;
+	std::vector<std::thread> workers;
 	bool running = true;
-	int limit;
 	int n_threads;
 	std::atomic_int32_t n_working;
-	moodycamel::ConcurrentQueue<work_item *> *queue;
+	moodycamel::ConcurrentQueue<work_item> queue;
 	void work(int thread_id);
 
   public:
 	WorkerPool(int n_threads);
 	~WorkerPool();
 	void submit(work_func func, void *arg);
-	void set_limit(int limit);
 	void wait_until_done();
 };
 
