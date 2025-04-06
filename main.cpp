@@ -136,7 +136,7 @@ int main(int argc, const char **argv) {
 				output_file = sam_open(optarg, "w");
 				break;
 			case 'i':
-				input_file = sam_open(optarg, "rb");
+				input_file = sam_open(optarg, "r");
 				break;
 			default:
 				std::cerr << "Unknown option: " << c << std::endl;
