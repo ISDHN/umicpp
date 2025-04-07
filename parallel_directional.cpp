@@ -45,21 +45,20 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	}
 
 	UmiSet *visited = new UmiSet();
-	std::vector<SAMRead *> *unselected = new std::vector<SAMRead *>();
+	std::vector<SAMRead *> unselected = std::vector<SAMRead *>();
 	for (int i = 0; i < size; i++) {
 		if (!visited->contains((*freq)[i]->umi)) {
 			visit_remove((*freq)[i]->umi, adj, visited);
 			res->push_back((*freq)[i]->read_freq->read);
 		} else {
-			unselected->push_back((*freq)[i]->read_freq->read);
+			unselected.push_back((*freq)[i]->read_freq->read);
 		}
 	}
 
 	delete visited;
-	for (auto u : *unselected) {
+	for (auto u : unselected) {
 		delete u;
 	}
-	delete unselected;
 
 	for (auto umi : *adj) {
 		delete umi.second;
