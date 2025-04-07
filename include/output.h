@@ -5,6 +5,7 @@
 #include "sam_read.h"
 #include <queue>
 #include <thread>
+#include <htslib/thread_pool.h>
 #include "concurrent_queue.h"
 
 constexpr int BAM_BLOCK_SIZE = 2 * 1024 * 1024;
@@ -15,6 +16,7 @@ class OutputWorker {
 	sam_hdr_t *header;
 	moodycamel::ConcurrentQueue<SAMRead *> output_queue;
 	bool running = true;
+	htsThreadPool p = {NULL, 0};
 	std::thread output_thread;
 
   public:

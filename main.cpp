@@ -145,8 +145,8 @@ int main(int argc, const char **argv) {
 	}
 	sam_hdr_t *read_header = sam_hdr_read(input_file);
 	assert(read_header);
-	OutputWorker output = OutputWorker(output_file, read_header);
 	WorkerPool pool = WorkerPool(n_thread);
+	OutputWorker output = OutputWorker(output_file, read_header);
 
 	int res = dedup_and_merge(input_file, read_header, &output, pool);
 	output.close();
