@@ -152,5 +152,6 @@ int main(int argc, const char **argv) {
 	output.close();
 	fclose(stdout);
 	sam_hdr_destroy(read_header);
+	std::abort();
 	return res;
 }
