@@ -133,7 +133,7 @@ int main(int argc, const char **argv) {
 				n_thread = std::stoi(optarg);
 				break;
 			case 'o':
-				output_file = sam_open(optarg, "w");
+				output_file = sam_open(optarg, "wb");
 				break;
 			case 'i':
 				input_file = sam_open(optarg, "r");

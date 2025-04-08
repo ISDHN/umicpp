@@ -3,28 +3,26 @@
 void ParallelFenwickBKTree::init(UmiFreqMap *umi_freq, int umi_length, int max_edits) {
 	initialized = true;
 	this->umi_length = umi_length;
-	freqs = new std::map<int, int>();
+	freqs = std::map<int, int>();
 	for (auto entry = umi_freq->begin(); entry != umi_freq->end(); entry++) {
-		freqs->insert({entry->second, 0});
+		freqs.insert({entry->second, 0});
 	}
 	int idx = 0;
-	for (auto it = freqs->begin(); it != freqs->end(); it++) {
+	for (auto it = freqs.begin(); it != freqs.end(); it++) {
 		it->second = idx++;
 	}
-	fenwick = new std::vector<Node *>(freqs->size() + 1, nullptr);
+	fenwick = std::vector<Node *>(freqs.size() + 1, nullptr);
 	for (auto entry = umi_freq->begin(); entry != umi_freq->end(); entry++) {
 		insert(entry->first, entry->second);
 	}
 }
 
 ParallelFenwickBKTree::~ParallelFenwickBKTree() {
-	delete freqs;
-	for (Node *node : *fenwick) {
+	for (Node *node : fenwick) {
 		if (node) {
 			delete node;
 		}
 	}
-	delete fenwick;
 }
 
 UmiSet *ParallelFenwickBKTree::near(BitSet *umi, int k, int max_freq) const {
@@ -36,9 +34,9 @@ UmiSet *ParallelFenwickBKTree::near(BitSet *umi, int k, int max_freq) const {
 	res->insert(umi);
 
 	// get the largest of the the frequencies that are less than or equal to max_freq
-	auto floor_entry = freqs->lower_bound(max_freq);
+	auto floor_entry = freqs.lower_bound(max_freq);
 	if (floor_entry->first != max_freq) {
-		if (floor_entry == freqs->begin()) {
+		if (floor_entry == freqs.begin()) {
 			return res;
 		} else {
 			floor_entry--;
@@ -48,7 +46,7 @@ UmiSet *ParallelFenwickBKTree::near(BitSet *umi, int k, int max_freq) const {
 	int freq_idx = floor_entry->second + 1;
 
 	for (; freq_idx > 0; freq_idx -= freq_idx & -freq_idx) {
-		recursive_near(umi, (*fenwick)[freq_idx], k, res);
+		recursive_near(umi, fenwick[freq_idx], k, res);
 	}
 
 	return res;
@@ -73,13 +71,13 @@ void ParallelFenwickBKTree::recursive_near(BitSet *umi, Node *curr, int k, UmiSe
 }
 
 void ParallelFenwickBKTree::insert(BitSet *umi, int freq) {
-	int freq_idx = (*freqs)[freq] + 1;
-	int freqs_size = freqs->size();
+	int freq_idx = freqs[freq] + 1;
+	int freqs_size = freqs.size();
 	for (; freq_idx <= freqs_size; freq_idx += freq_idx & -freq_idx) {
-		if (!(*fenwick)[freq_idx]) {
-			(*fenwick)[freq_idx] = new Node(umi);
+		if (!fenwick[freq_idx]) {
+			fenwick[freq_idx] = new Node(umi);
 		} else {
-			Node *curr = (*fenwick)[freq_idx];
+			Node *curr = fenwick[freq_idx];
 			int dist;
 
 			do {

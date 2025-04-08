@@ -12,8 +12,8 @@ class ParallelFenwickBKTree : public ParallelData {
 	class Node;
 	int umi_length;
 	bool initialized = false;
-	std::map<int, int> *freqs;
-	std::vector<Node *> *fenwick;
+	std::map<int, int> freqs;
+	std::vector<Node *> fenwick;
 	void insert(BitSet *umi, int freq);
 
   public:
