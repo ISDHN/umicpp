@@ -71,11 +71,9 @@ void process_read(void *args) {
 void dedup(void *arg) {
 	dedup_args *dedup_arg = (dedup_args *)arg;
 	auto data = new ParallelFenwickBKTree();
-	auto deduped = parallel_directional(dedup_arg->umi_map, data, dedup_arg->umi_length, dedup_arg->k, dedup_arg->percentage);
+	parallel_directional(dedup_arg->umi_map, data, dedup_arg->output, dedup_arg->umi_length, dedup_arg->k, dedup_arg->percentage);
 	delete data;
-	dedup_arg->output->submit(deduped);
 	delete dedup_arg;
-	delete deduped;
 }
 
 int dedup_and_merge(samFile *input_file, sam_hdr_t *header, OutputWorker *output, WorkerPool &pool) {

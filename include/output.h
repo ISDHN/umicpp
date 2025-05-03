@@ -19,7 +19,8 @@ class OutputWorker {
 
   public:
 	void close();
-	void submit(std::vector<SAMRead *> *records);
+	void submit(std::vector<SAMRead *> *record);
+	void submit(SAMRead *records);
 	OutputWorker(samFile *output_file, sam_hdr_t *header);
 };
 

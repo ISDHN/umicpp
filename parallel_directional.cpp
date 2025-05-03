@@ -18,10 +18,9 @@ void visit_remove(BitSet *u, UmiAdj *adj, UmiSet *visited) {
 	}
 }
 
-std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, int umi_length, int k, double percentage) {
+void parallel_directional(UmiMap *reads, ParallelData *data, OutputWorker *output, int umi_length, int k, double percentage) {
 	int size = reads->size();
 	std::vector<UmiFreq *> freq = std::vector<UmiFreq *>(size);
-	std::vector<SAMRead *> *res = new std::vector<SAMRead *>();
 	UmiFreqMap *m = new UmiFreqMap();
 	int idx = 0;
 
@@ -49,7 +48,7 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	for (int i = 0; i < size; i++) {
 		if (!visited.contains(freq[i]->umi)) {
 			visit_remove(freq[i]->umi, &adj, &visited);
-			res->push_back(freq[i]->read_freq->read);
+			output->submit(freq[i]->read_freq->read);
 		} else {
 			unselected.push_back(freq[i]->read_freq->read);
 		}
@@ -66,6 +65,4 @@ std::vector<SAMRead *> *parallel_directional(UmiMap *reads, ParallelData *data, 
 	for (auto f : freq) {
 		delete f;
 	}
-
-	return res;
 }
