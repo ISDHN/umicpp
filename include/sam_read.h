@@ -7,15 +7,14 @@
 
 class SAMRead {
   private:
-	static std::regex *default_umi_pattern;
 	bam1_t *record;
 	int avg_qual;
 
   public:
 	SAMRead(bam1_t *record);
 	~SAMRead();
-	static void set_default_umi_pattern(std::string sep);
 	BitSet *get_umi(int max_length);
+	std::string get_umi_str();
 	int get_umi_length();
 	int get_avg_qual();
 	int get_map_qual();

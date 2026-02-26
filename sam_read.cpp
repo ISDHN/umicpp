@@ -1,12 +1,6 @@
 #include "include/sam_read.h"
 
-std::regex *SAMRead::default_umi_pattern = nullptr;
-
 SAMRead::SAMRead(bam1_t *record) {
-	if (!default_umi_pattern) {
-		std::cerr << "No UMI pattern set" << std::endl;
-		exit(1);
-	}
 	this->record = record;
 	double avg = 0;
 	uint8_t *qual = bam_get_qual(record);
@@ -21,37 +15,24 @@ SAMRead::~SAMRead() {
 	bam_destroy1(record);
 }
 
-void SAMRead::set_default_umi_pattern(std::string sep) {
-	if (default_umi_pattern) {
-		delete default_umi_pattern;
-	}
-	default_umi_pattern = new std::regex("^(.*)" + sep + "([ATCGN]+)(.*?)$", std::regex_constants::icase);
+// default_umi_pattern = new std::regex("^(.*)" + sep + "([ATCGN]+)(.*?)$", std::regex_constants::icase);
+std::string SAMRead::get_umi_str() {
+	std::string qname(bam_get_qname(record));
+	int start = qname.find('_') + 1;
+	return qname.substr(start);
 }
 
 BitSet *SAMRead::get_umi(int max_length) {
-	std::string qname(bam_get_qname(record));
-	std::smatch match;
-	if (std::regex_search(qname, match, *default_umi_pattern)) {
-		std::string umi = match[2];
-		if (max_length > 0 && umi.length() > max_length) {
-			umi = umi.substr(0, max_length);
-		}
-		return BitSet::fromUMI(umi);
+	std::string umi = get_umi_str();
+	std::cout << "umi: " << umi << std::endl;
+	if (max_length > 0 && umi.length() > max_length) {
+		umi = umi.substr(0, max_length);
 	}
-	std::cerr << "No UMI found" << std::endl;
-	assert(0);
-	return NULL;
+	return BitSet::fromUMI(umi);
 }
 
 int SAMRead::get_umi_length() {
-	std::string qname(bam_get_qname(record));
-	std::smatch match;
-	if (std::regex_search(qname, match, *default_umi_pattern)) {
-		return match[2].length();
-	}
-	std::cerr << "No UMI found" << std::endl;
-	assert(0);
-	return -1;
+	return get_umi_str().length();
 }
 
 int SAMRead::get_avg_qual() {
